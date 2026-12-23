@@ -9,6 +9,7 @@ function generateCode() {
 }
 
 const CODE_TTL_MS = 30 * 60 * 1000; // 30 دقيقة
+const RESET_CODE_TTL_MS = 15 * 60 * 1000; // 15 دقيقة لكود نسيان كلمة السر
 
 export async function POST(request) {
     let client;
@@ -109,6 +110,61 @@ export async function POST(request) {
 
             const newHash = await bcrypt.hash(newPassword, 10);
             await client.query(`UPDATE site_users SET password_hash = $1 WHERE id = $2`, [newHash, id]);
+            return Response.json({ success: true });
+        }
+
+        if (action === 'forgot_password') {
+            const { email } = body;
+            if (!email?.trim()) {
+                return Response.json({ error: 'يرجى إدخال الإيميل' }, { status: 400 });
+            }
+            const cleanEmail = email.trim().toLowerCase();
+
+            await client.query(`ALTER TABLE site_users ADD COLUMN IF NOT EXISTS reset_code TEXT`);
+            await client.query(`ALTER TABLE site_users ADD COLUMN IF NOT EXISTS reset_code_expires TIMESTAMPTZ`);
+
+            const code = generateCode();
+            const expires = new Date(Date.now() + RESET_CODE_TTL_MS);
+            const result = await client.query(
+                `UPDATE site_users SET reset_code = $1, reset_code_expires = $2
+                WHERE email = $3 AND status = 'active'
+                RETURNING id, name, email`,
+                [code, expires, cleanEmail]
+            );
+            if (result.rows.length === 0) {
+                return Response.json({ error: 'لا يوجد حساب نشط بهذا الإيميل' }, { status: 404 });
+            }
+
+            // الكود يرجع بالرد حتى تقدر الصفحة ترسله بالإيميل (نفس نمط كود تفعيل الإيميل)
+            return Response.json({ success: true, ...result.rows[0], code });
+        }
+
+        if (action === 'reset_password') {
+            const { email, code, newPassword } = body;
+            if (!email?.trim() || !code?.trim() || !newPassword) {
+                return Response.json({ error: 'يرجى تعبئة جميع الحقول' }, { status: 400 });
+            }
+            if (newPassword.length < 6) {
+                return Response.json({ error: 'كلمة السر الجديدة يجب أن تكون 6 أحرف على الأقل' }, { status: 400 });
+            }
+            const cleanEmail = email.trim().toLowerCase();
+
+            await client.query(`ALTER TABLE site_users ADD COLUMN IF NOT EXISTS reset_code TEXT`);
+            await client.query(`ALTER TABLE site_users ADD COLUMN IF NOT EXISTS reset_code_expires TIMESTAMPTZ`);
+
+            const found = await client.query(
+                `SELECT id FROM site_users WHERE email = $1 AND reset_code = $2 AND reset_code_expires > NOW()`,
+                [cleanEmail, code.trim()]
+            );
+            if (found.rows.length === 0) {
+                return Response.json({ error: 'الكود غير صحيح أو منتهي الصلاحية' }, { status: 400 });
+            }
+
+            const passwordHash = await bcrypt.hash(newPassword, 10);
+            await client.query(
+                `UPDATE site_users SET password_hash = $1, reset_code = NULL, reset_code_expires = NULL WHERE id = $2`,
+                [passwordHash, found.rows[0].id]
+            );
             return Response.json({ success: true });
         }
 

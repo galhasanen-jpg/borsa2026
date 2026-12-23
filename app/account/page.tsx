@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useLanguage } from '../components/LanguageProvider';
+import PasswordInput from '../components/PasswordInput';
 
 const L = {
   ar: {
@@ -133,8 +134,7 @@ export default function AccountPage() {
           <div className="space-y-4">
             <div>
               <label className="text-[var(--text-secondary)] text-xs mb-1 block">{t.currentPassword}</label>
-              <input
-                type="password"
+              <PasswordInput
                 value={form.currentPassword}
                 onChange={e => setForm({ ...form, currentPassword: e.target.value })}
                 className="bg-[var(--surface-2)] text-[var(--text-primary)] border border-[var(--border-strong)] rounded px-3 py-2 w-full text-sm"
@@ -143,8 +143,7 @@ export default function AccountPage() {
             </div>
             <div>
               <label className="text-[var(--text-secondary)] text-xs mb-1 block">{t.newPassword}</label>
-              <input
-                type="password"
+              <PasswordInput
                 value={form.newPassword}
                 onChange={e => setForm({ ...form, newPassword: e.target.value })}
                 className="bg-[var(--surface-2)] text-[var(--text-primary)] border border-[var(--border-strong)] rounded px-3 py-2 w-full text-sm"
@@ -153,8 +152,7 @@ export default function AccountPage() {
             </div>
             <div>
               <label className="text-[var(--text-secondary)] text-xs mb-1 block">{t.confirmPassword}</label>
-              <input
-                type="password"
+              <PasswordInput
                 value={form.confirmPassword}
                 onChange={e => setForm({ ...form, confirmPassword: e.target.value })}
                 onKeyDown={e => e.key === 'Enter' && handleChangePassword()}
