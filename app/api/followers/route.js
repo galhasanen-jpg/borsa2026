@@ -110,7 +110,7 @@ export async function POST(request) {
 export async function PUT(request) {
     let client;
     try {
-        const { id, action, plan, activation_code, password } = await request.json();
+        const { id, action, plan, activation_code, password, email, code, newPassword } = await request.json();
 
         client = await getConnection();
 
@@ -159,6 +159,52 @@ export async function PUT(request) {
                 SELECT follower_id, analyst_id, plan, $1
                 FROM follower_groups WHERE follower_id = $2`,
                 [plan, id]
+            );
+        } else if (action === 'forgot_password') {
+            if (!email?.trim()) {
+                return Response.json({ error: 'يرجى إدخال الإيميل' }, { status: 400 });
+            }
+            const cleanEmail = email.trim().toLowerCase();
+
+            await client.query(`ALTER TABLE followers ADD COLUMN IF NOT EXISTS reset_code TEXT`);
+            await client.query(`ALTER TABLE followers ADD COLUMN IF NOT EXISTS reset_code_expires TIMESTAMPTZ`);
+
+            const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
+            const expires = new Date(Date.now() + 15 * 60 * 1000);
+            const result = await client.query(
+                `UPDATE followers SET reset_code = $1, reset_code_expires = $2
+                WHERE email = $3 AND status = 'active'
+                RETURNING id, name, email`,
+                [resetCode, expires, cleanEmail]
+            );
+            if (result.rows.length === 0) {
+                return Response.json({ error: 'لا يوجد حساب نشط بهذا الإيميل' }, { status: 404 });
+            }
+            return Response.json({ success: true, ...result.rows[0], code: resetCode });
+        } else if (action === 'reset_password') {
+            if (!email?.trim() || !code?.trim() || !newPassword) {
+                return Response.json({ error: 'يرجى تعبئة جميع الحقول' }, { status: 400 });
+            }
+            if (newPassword.length < 6) {
+                return Response.json({ error: 'كلمة السر الجديدة يجب أن تكون 6 أحرف على الأقل' }, { status: 400 });
+            }
+            const cleanEmail = email.trim().toLowerCase();
+
+            await client.query(`ALTER TABLE followers ADD COLUMN IF NOT EXISTS reset_code TEXT`);
+            await client.query(`ALTER TABLE followers ADD COLUMN IF NOT EXISTS reset_code_expires TIMESTAMPTZ`);
+
+            const found = await client.query(
+                `SELECT id FROM followers WHERE email = $1 AND reset_code = $2 AND reset_code_expires > NOW()`,
+                [cleanEmail, code.trim()]
+            );
+            if (found.rows.length === 0) {
+                return Response.json({ error: 'الكود غير صحيح أو منتهي الصلاحية' }, { status: 400 });
+            }
+
+            const passwordHash = await bcrypt.hash(newPassword, 10);
+            await client.query(
+                `UPDATE followers SET password_hash = $1, reset_code = NULL, reset_code_expires = NULL WHERE id = $2`,
+                [passwordHash, found.rows[0].id]
             );
         }
 

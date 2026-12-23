@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useLanguage } from '../components/LanguageProvider';
 import LanguagePicker from '../components/LanguagePicker';
+import PasswordInput from '../components/PasswordInput';
 
 const L = {
   ar: {
@@ -150,8 +151,7 @@ export default function SignupPage() {
 
           <div>
             <label className="text-[var(--text-secondary)] text-xs mb-1 block">{t.password}</label>
-            <input
-              type="password"
+            <PasswordInput
               value={form.password}
               onChange={e => setForm({ ...form, password: e.target.value })}
               className="bg-[var(--surface-2)] text-[var(--text-primary)] border border-[var(--border-strong)] rounded px-3 py-2 w-full text-sm"
@@ -161,8 +161,7 @@ export default function SignupPage() {
 
           <div>
             <label className="text-[var(--text-secondary)] text-xs mb-1 block">{t.confirmPassword}</label>
-            <input
-              type="password"
+            <PasswordInput
               value={form.confirmPassword}
               onChange={e => setForm({ ...form, confirmPassword: e.target.value })}
               onKeyDown={e => e.key === 'Enter' && handleSignup()}

@@ -4,6 +4,7 @@ import { useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLanguage } from '../components/LanguageProvider';
 import LanguagePicker from '../components/LanguagePicker';
+import PasswordInput from '../components/PasswordInput';
 import { GUEST_COOKIE_NAME } from '../lib/session';
 
 const L = {
@@ -27,6 +28,7 @@ const L = {
     guestHint: 'تصفح الموقع فوراً بدون حساب — ما عدا النشرة اليومية ولوحة تحكم المتابع وبيانات المحللين',
     haveAccount: 'عندك حساب؟ سجّل دخولك',
     hideForm: 'إخفاء نموذج الدخول',
+    forgotPassword: 'نسيت كلمة السر؟',
   },
   en: {
     title: 'Sign In',
@@ -48,6 +50,7 @@ const L = {
     guestHint: "Browse the site instantly, no account needed — except the Daily Briefing, Follower Dashboard and Analysts data",
     haveAccount: 'Have an account? Sign in',
     hideForm: 'Hide sign-in form',
+    forgotPassword: 'Forgot password?',
   },
 };
 
@@ -159,14 +162,16 @@ function SigninForm() {
 
             <div>
               <label className="text-[var(--text-secondary)] text-xs mb-1 block">{t.password}</label>
-              <input
-                type="password"
+              <PasswordInput
                 value={form.password}
                 onChange={e => setForm({ ...form, password: e.target.value })}
                 onKeyDown={e => e.key === 'Enter' && handleLogin()}
                 className="bg-[var(--surface-2)] text-[var(--text-primary)] border border-[var(--border-strong)] rounded px-3 py-2 w-full text-sm"
                 placeholder={t.passwordPh}
               />
+              <a href="/forgot-password" className="text-[var(--accent-text)] text-xs hover:text-orange-400 transition block mt-1 text-left">
+                {t.forgotPassword}
+              </a>
             </div>
 
             <button

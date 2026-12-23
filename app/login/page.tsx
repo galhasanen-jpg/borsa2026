@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useLanguage } from '../components/LanguageProvider';
+import PasswordInput from '../components/PasswordInput';
 
 const L = {
   ar: {
@@ -14,6 +15,7 @@ const L = {
     noAccount: 'ليس لديك حساب؟',
     register: 'سجل الآن',
     errFill: '❌ يرجى إدخال الإيميل وكلمة السر',
+    forgotPassword: 'نسيت كلمة السر؟',
   },
   en: {
     title: 'Sign In',
@@ -25,6 +27,7 @@ const L = {
     noAccount: "Don't have an account?",
     register: 'Register now',
     errFill: '❌ Please enter your email and password',
+    forgotPassword: 'Forgot password?',
   },
 };
 
@@ -87,14 +90,16 @@ export default function LoginPage() {
 
           <div>
             <label className="text-[var(--text-secondary)] text-xs mb-1 block">{t.password}</label>
-            <input
-              type="password"
+            <PasswordInput
               value={form.password}
               onChange={e => setForm({...form, password: e.target.value})}
               onKeyDown={e => e.key === 'Enter' && handleLogin()}
               className="bg-[var(--surface-2)] text-[var(--text-primary)] border border-[var(--border-strong)] rounded px-3 py-2 w-full text-sm"
               placeholder={t.password}
             />
+            <a href="/forgot-password?for=follower" className="text-[var(--accent-text)] text-xs hover:text-orange-400 transition block mt-1 text-left">
+              {t.forgotPassword}
+            </a>
           </div>
 
           <button
